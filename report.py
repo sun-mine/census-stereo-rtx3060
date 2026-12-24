@@ -7,10 +7,14 @@ import cv2
 
 
 def generate(out,a,b,v):
+    from demo.distance import make_html
     raw = np.load(out/'gpu.npy')
     # Continuous grayscale encodes the absolute disparity scale. Black is invalid.
     preview = np.where(raw<0,0,1+np.rint(raw* (254.0/269))).astype(np.uint8)
     (out/'disparity.png').write_bytes(cv2.imencode('.png',preview)[1].tobytes())
+    make_html()
+    stats=json.loads((out/'distance_metrics.json').read_text(encoding='utf8'))
+    point=stats['center']
     stages = b['stage_median_ms']
     cpu = a['stage_median_ms']
     example = '，'.join(f"d = {r['d']} 时聚合代价为 {r['sum9']}" for r in v['example'])
@@ -40,9 +44,21 @@ def generate(out,a,b,v):
 
 ## 一致性验证
 
-有效中心距四边至少 7 像素，0 ≤ d ≤ min(269, x−7)。{v['valid']:,} 个有效像素和 {v['invalid']:,} 个无效像素全部一致，外侧七圈均为 −1。恒定灰度图的 {v['constant_zero_pixels']:,} 个有效像素均取 0。另测最小尺寸、非整块尺寸和 269 像素位移，在小图的 {v['direct_small_checks']} 个中心及原图的 {len(v['direct_scene_points'])} 个中心直接逐邻点比较核对。实现一致性不能说明真实深度的准确率，未使用官方真值参与匹配或评价。
+有效中心距四边至少 7 像素，0 ≤ d ≤ min(269, x−7)。{v['valid']:,} 个有效像素和 {v['invalid']:,} 个无效像素全部一致，外侧七圈均为 −1。恒定灰度图的 {v['constant_zero_pixels']:,} 个有效像素均取 0。另测最小尺寸、非整块尺寸和 269 像素位移，在小图的 {v['direct_small_checks']} 个中心及原图的 {len(v['direct_scene_points'])} 个中心直接逐邻点比较核对。官方真值仅用于匹配后的距离评价，未参与匹配和计时。
 
 ![视差预览，亮度越高表示视差越大，黑色为无效区](disparity.png)
+
+## 测距误差
+
+采用同一组[相机标定参数](https://vision.middlebury.edu/stereo/data/scenes2014/datasets/Motorcycle-perfect/calib.txt)，将 CUDA 视差和 [Middlebury 官方左图视差真值](https://vision.middlebury.edu/stereo/data/scenes2014/datasets/Motorcycle-perfect/disp0.pfm) 分别换算为到左相机光心的直线距离。绝对误差为两者之差的绝对值，相对误差为绝对误差除以参考距离。按原始数值计算，最后才舍入。
+
+图像中心 (1482, 1000) 的估算距离为 {point['estimate_m']:.4f} 米，参考距离为 {point['reference_m']:.4f} 米，绝对误差为 {point['absolute_cm']:.3f} 厘米，相对误差为 {point['relative_pct']:.2f}%。
+
+排除 {stats['no_estimate']:,} 个无估算值的边界像素和另外 {stats['missing_reference_with_estimate']:,} 个缺少官方真值的像素后，共 {stats['valid']:,} 个可比较像素。绝对误差中位数为 **{stats['median_cm']:.2f} 厘米**，平均绝对误差为 **{stats['mae_cm']:.2f} 厘米**。{stats['within5_pct']:.2f}% 的可比较像素误差不超过 5 厘米。另有 {stats['counts'][3]:,} 个像素误差超过 10 厘米，较大的误差拉高了平均值。以上结果只代表本场景。
+
+![浅绿、蓝、黄、橙红分别表示绝对误差不超过 1 厘米、超过 1 至 5 厘米、超过 5 至 10 厘米、超过 10 厘米，深灰表示无法比较](distance_error.png)
+
+[查看完整统计](distance_metrics.json) 或 [打开交互测距演示](../distance.html)。
 
 ## 计时与环境
 
