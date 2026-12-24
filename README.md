@@ -1,5 +1,26 @@
 # Census 双目立体匹配
 
+## 汇报时如何测距
+
+在这台电脑上双击 [启动交互汇报.cmd](启动交互汇报.cmd)，会自动打开 WPS 全屏放映。第 6 页的原图和视差图、第 7 页的摩托车大图都支持鼠标悬停。移动鼠标即可显示估算距离、原图坐标和视差。移出图片或翻页后浮窗消失，按 Esc 退出放映。放映使用已保存的 GPU 结果，无需重新计算。
+
+直接打开 PPT 时，第 7 页右下角的“打开离线测距演示”链接可在浏览器里测距。换电脑请把 PPT 和 [distance.html](distance.html) 放在同一文件夹，也可以直接双击 HTML 文件。用新版 Edge 或 Chrome 打开后可全屏、切换视差图、用方向键逐点移动，空格键回到中心。网页内嵌了全部数据，无需安装 Python 或联网。
+
+悬浮窗口使用本机 Python、NumPy 和 pywin32，通过 WPS 放映窗口识别当前页。若移动了图片或增删页面，请同步修改 `demo/show.py` 中的 FRAMES。运行 `python demo/distance.py` 可用最新的 `results/gpu.npy` 重新生成离线网页。
+
+### 读数含义
+
+用 [Middlebury 的公式](https://vision.middlebury.edu/stereo/data/scenes2014/) 和 [Motorcycle-perfect 标定参数](https://vision.middlebury.edu/stereo/data/scenes2014/datasets/Motorcycle-perfect/calib.txt) 换算。设原图坐标为 (x, y)，Census 视差为 d，光轴深度 Z 和到左相机光心的直线距离 R 均以米计。
+
+```text
+Z = 0.193001 × 3979.911 / (d + 124.343)
+R = Z × √(1 + ((x − 1244.772)² + (y − 1019.507)²) / 3979.911²)
+```
+
+照片中心 (1482, 1000) 的视差为 196 像素，R 约为 2.40 米。边缘七圈视差为 −1，显示无有效距离。零视差仍可按公式计算。遮挡、反光和弱纹理都可能导致误匹配，显示值为估计结果，未与真值做测距精度对比。
+
+## 重新运行实验
+
 在本机 PowerShell 中进入 `E:\code\gxn\10`，运行以下命令即可重新编译、计时、校验并生成报告。
 
 ```powershell
@@ -8,7 +29,7 @@
 
 脚本优先使用当前目录的 `.venv`，其次使用上一级的 `.venv`，再回退到 PATH 中的 Python。原始实验使用上一级虚拟环境，OpenCV 安装在项目的 `.build/packages` 中。两张测试图已随项目保存在 [data/Motorcycle-perfect](data/Motorcycle-perfect)，运行前会校验文件的 SHA-256。
 
-**重测会更新 results 下的同名文件。** [汇报 PPT](Census双目立体匹配与RTX3060加速实验汇报.pptx) 保留首次正式测试的数据。带走本次结果时可以直接复制 PPT，图片和讲稿均已内嵌。
+**重测会更新 results 下的同名文件。** [汇报 PPT](Census双目立体匹配与RTX3060加速实验汇报.pptx) 保留首次正式测试的数据。图片和讲稿均已内嵌，悬停测距需要随附的脚本或网页。
 
 ## 文件说明
 

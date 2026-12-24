@@ -15,11 +15,13 @@ section{display:grid;grid-template-columns:minmax(0,2.28fr) minmax(0,1fr);gap:3v
 img{position:absolute;width:100%;height:100%;display:block;pointer-events:none}
 [hidden]{display:none!important}
 #dot{position:absolute;border-radius:100%;width:18px;height:18px;border:2px solid white;box-shadow:0 0 0 2px black,inset 0 0 0 1px #111;transform:translate(-50%,-50%);pointer-events:none}
-#tip{position:absolute;white-space:nowrap;background:#161616f5;color:white;padding:.33em .65em;font-size:1.12em;pointer-events:none;font-weight:bold}
+#tip{position:absolute;white-space:pre;line-height:1.55;background:#161616f5;color:white;padding:.48em .8em;font-size:1.02em;pointer-events:none;font-weight:bold;font-variant-numeric:tabular-nums}
 aside{font-variant-numeric:tabular-nums}h2{font-size:1.3em;margin:0}
-#range{font-size:clamp(38px,5.15vw,100px);line-height:1.25;font-weight:700;margin:1.4vh 0 2vh 0}
-dl{border-top:2px solid;margin:0}dl div{display:flex;justify-content:space-between;gap:10px;padding:1.6vh 0;border-bottom:1px solid #bbb}dd{margin:0;font-weight:bold}
-p{line-height:1.7;margin:2.7vh 0 0}#warning{font-size:.91em;color:#565656}
+#range{font-size:clamp(34px,4.15vw,86px);line-height:1.25;font-weight:700;margin:.8vh 0 1.4vh}
+dl{border-top:2px solid;margin:0}dl div{display:flex;justify-content:space-between;gap:10px;padding:1.12vh 0;border-bottom:1px solid #bbb}dd{margin:0;font-weight:bold}
+.metric{font-size:1.18em}.metric dd{color:#095573}
+p{line-height:1.55;margin:1.6vh 0 0}#warning{font-size:.9em;color:#565656}
+#legend{display:flex;flex-wrap:wrap;gap:1em;font-size:.9em;margin-bottom:1.6vh}#legend span{display:flex;align-items:center;gap:.4em}#legend i{display:inline-block;width:1.08em;height:1.08em}
 footer{border-top:1px solid #bbb;padding-top:1.6vh;font-size:.86em;color:#555}
 @media (max-aspect-ratio:6/5){main{width:94vw}header,footer{flex-wrap:wrap}section{grid-template-columns:1fr}nav{font-size:14px}#range{font-size:42px}aside{margin-bottom:1em}}
 </style>
@@ -27,43 +29,61 @@ footer{border-top:1px solid #bbb;padding-top:1.6vh;font-size:.86em;color:#555}
 <header><h1>Census 双目测距</h1><nav>
 <button id="color" aria-pressed="true">左相机原图</button>
 <button id="mono" aria-pressed="false">视差图</button>
+<button id="errors" aria-pressed="false">误差图</button>
 <button id="full">全屏</button></nav></header>
 <section>
 <div id="picture" tabindex="0" aria-label="测距图像，可移动鼠标或用方向键逐像素选择">
 <img alt="左相机原图" id="photo" src="data:image/png;base64,@@PHOTO@@">
 <img alt="视差图" id="gray" hidden src="data:image/png;base64,@@GRAY@@">
+<img alt="绝对距离误差分布" id="map" hidden src="data:image/png;base64,@@ERRORMAP@@">
 <span id="dot" hidden></span><span id="tip" hidden></span></div>
 <aside><h2>到左相机的估算距离</h2>
 <div id="range">加载中</div>
 <dl>
+<div class="metric"><dt>参考距离</dt><dd id="truth">—</dd></div>
+<div class="metric"><dt>绝对误差</dt><dd id="abs">—</dd></div>
+<div><dt>相对误差</dt><dd id="rel">—</dd></div>
 <div><dt>像素坐标</dt><dd id="xy">—</dd></div>
 <div><dt>水平视差</dt><dd id="disp">—</dd></div>
 <div><dt>光轴方向深度</dt><dd id="depth">—</dd></div>
 </dl>
-<p>移动鼠标或触摸图像查看距离。用方向键逐像素微调，按空格键回到图像中心。</p>
-<p id="warning">距离由 CUDA 视差和双目标定参数估算。遮挡和弱纹理区域可能出现误匹配。</p>
+<p>移动鼠标或触摸图像查看距离。方向键逐点微调，空格键回到中心。</p>
+<p id="warning">参考距离由 Middlebury 官方视差真值换算。两种距离均指到左相机光心的直线距离。</p>
 </aside></section>
-<footer><span>Middlebury 2014　Motorcycle-perfect　2964 × 2000</span><span>基线 193.001 mm　焦距 3979.911 px</span></footer>
+<div id="legend" hidden><b>绝对误差</b></div>
+<footer><span>Middlebury 2014　Motorcycle-perfect　2964 × 2000</span><span id="stats"></span></footer>
 </main>
 <script>
 const c=@@CALIB@@, el=id=>document.getElementById(id),pic=el('picture'),tip=el('tip'),dot=el('dot');
-let a,x=c.w/2,y=c.h/2;
+const metrics=@@METRICS@@;
+el('stats').textContent='可比较像素 '+metrics.valid.toLocaleString('en-US')+'　绝对误差中位数 '+metrics.median_cm.toFixed(2)+' 厘米　平均绝对误差 '+metrics.mae_cm.toFixed(2)+' 厘米';
+['≤ 1 厘米','> 1 至 5 厘米','> 5 至 10 厘米','> 10 厘米','无法比较'].forEach((label,i)=>{
+ let span=document.createElement('span'), swatch=document.createElement('i');
+ swatch.style.backgroundColor=metrics.colors[i];span.append(swatch,label);el('legend').append(span)
+});
+let a,gt,x=c.w/2,y=c.h/2;
 const clamp=(n,lim)=>Math.max(0,Math.min(lim-1,n));
 function draw(X,Y){
  x=clamp(X,c.w);y=clamp(Y,c.h);
- if(!a)return;
+ if(!a||!gt)return;
  const d=a[y*c.w+x],ok=d>=0&&d+c.offset>0,z=c.B*c.f/(d+c.offset);
- const r=z*Math.hypot(1,(x-c.cx)/c.f,(y-c.cy)/c.f);
- const readout=ok?r.toFixed(2)+' 米':'无有效距离';
+ const k=Math.hypot(1,(x-c.cx)/c.f,(y-c.cy)/c.f),r=z*k;
+ const g=gt[y*c.w+x],available=Number.isFinite(g)&&g>=0&&g+c.offset>0;
+ const ref=c.B*c.f/(g+c.offset)*k,delta=Math.abs(ref-r),both=available&&ok;
+ const readout=ok?r.toFixed(4)+' 米':'无有效距离';
+ const correct=available?ref.toFixed(4)+' 米':'无真值';
+ const error=both?(delta*100).toFixed(3)+' 厘米':'无法计算';
+ el('truth').textContent=correct;el('abs').textContent=error;
+ el('rel').textContent=both?(delta/ref*100).toFixed(2)+'%':'—';
  el('xy').textContent='('+x+', '+y+')';
  el('range').textContent=readout;
  el('disp').textContent=ok?d+' 像素':'无效区';
  el('depth').textContent=ok?z.toFixed(2)+' 米':'—';
- tip.textContent=readout;tip.hidden=dot.hidden=false;
+ tip.textContent='估算  '+readout+'\n参考  '+correct+'\n误差  '+error;tip.hidden=dot.hidden=false;
  const w=pic.clientWidth,h=pic.clientHeight,u=(x+.5)*w/c.w,v=(y+.5)*h/c.h;
  dot.style.left=u+'px';dot.style.top=v+'px';
- tip.style.left=(u+20+tip.offsetWidth<w?u+17:u-tip.offsetWidth-17)+'px';
- tip.style.top=(v>tip.offsetHeight+16?v-tip.offsetHeight-11:v+12)+'px';
+ tip.style.left=Math.max(0,u+20+tip.offsetWidth<w?u+17:u-tip.offsetWidth-17)+'px';
+ tip.style.top=Math.max(0,Math.min(h-tip.offsetHeight,v>tip.offsetHeight+16?v-tip.offsetHeight-11:v+12))+'px';
 }
 function move(e){const r=pic.getBoundingClientRect();draw(Math.floor((e.clientX-r.left)*c.w/r.width),Math.floor((e.clientY-r.top)*c.h/r.height))}
 pic.addEventListener('pointermove',move);pic.addEventListener('pointerdown',move);
@@ -73,17 +93,24 @@ document.addEventListener('keydown',e=>{
  if(k){e.preventDefault();draw(x+k[0],y+k[1])}
  if(e.code==='Space'){e.preventDefault();draw(c.w/2,c.h/2)}
 });
-for(const mode of ['color','mono'])el(mode).onclick=()=>{
- el('photo').hidden=mode==='mono';el('gray').hidden=mode!=='mono';
- for(const id of ['color','mono'])el(id).setAttribute('aria-pressed',String(mode===id));
+const modes=['color','mono','errors'];
+for(const mode of modes)el(mode).onclick=()=>{
+ el('photo').hidden=mode!=='color';el('gray').hidden=mode!=='mono';
+ el('map').hidden=el('legend').hidden=mode!=='errors';
+ for(const id of modes)el(id).setAttribute('aria-pressed',String(mode===id));
+ draw(x,y);
 };
 el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 document.onfullscreenchange=()=>el('full').textContent=document.fullscreenElement?'退出全屏':'全屏';
-(async()=>{
- const data=Uint8Array.from(atob('@@DISPARITY@@'),ch=>ch.charCodeAt(0));
+async function unpack(str,Type){
+ const bytes=atob(str),data=new Uint8Array(bytes.length);
+ for(let i=0;i<bytes.length;i++) data[i]=bytes.charCodeAt(i);
  const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
- a=new Int16Array(await new Response(decoded).arrayBuffer());
- if(a.length!==c.w*c.h)throw Error('尺寸不匹配');
+ return new Type(await new Response(decoded).arrayBuffer());
+}
+(async()=>{
+ [a,gt]=await Promise.all([unpack('@@DISPARITY@@',Int16Array),unpack('@@REFERENCE@@',Float32Array)]);
+ if(a.length!==c.w*c.h||gt.length!==a.length)throw Error('尺寸不匹配');
  draw(x,y);
 })().catch(()=>{el('range').textContent='加载失败';el('warning').textContent='请使用新版 Edge 或 Chrome 打开此文件。'});
 </script></html>

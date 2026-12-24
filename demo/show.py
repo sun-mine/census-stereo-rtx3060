@@ -2,7 +2,6 @@
 import ctypes
 import time
 import os
-import sys
 import traceback
 from pathlib import Path
 import pythoncom
@@ -10,11 +9,11 @@ import win32gui as gui
 import win32api as api
 import win32con as wc
 import win32com.client as com
-from distance import ROOT,scene,measure
+from distance import ROOT,scene,measure,reference
 
 PPT=ROOT/'Census双目立体匹配与RTX3060加速实验汇报.pptx'
 # Slide geometry in 1920 x 1080 design units. Photo aspect is preserved.
-FRAMES={6:[(120,356,812),(980,356,812)],7:[(120,306,1010)]}
+FRAMES={6:[(120,356,812),(980,356,812)],7:[(120,306,1010)],8:[(120,306,1010)]}
 
 
 def locate(page,pos,rect,c):
@@ -72,18 +71,20 @@ def start_show(file):
 
 
 class Readout:
-    def __init__(self,scale):
+    def __init__(self,scale,gt):
+        self.gt=gt
+        self.truth=self.error=''
         self.value=''
         self.detail=''
         self.unit=max(.68,scale)
-        self.w,self.h=round(284*self.unit),round(103*self.unit)
+        self.w,self.h=round(338*self.unit),round(164*self.unit)
         def font(size,weight):
             f=gui.LOGFONT()
             f.lfHeight=-round(self.unit*size)
             f.lfFaceName='Microsoft YaHei'
             f.lfWeight=weight
             return gui.CreateFontIndirect(f)
-        self.fonts=[font(32,700),font(17,400)]
+        self.fonts=[font(25,700),font(25,700),font(21,600),font(16,400)]
         self.black=gui.CreateSolidBrush(api.RGB(22,22,22))
         cls=gui.WNDCLASS()
         cls.hInstance=api.GetModuleHandle(None)
@@ -103,9 +104,10 @@ class Readout:
             gui.FillRect(dc,(0,0,self.w,self.h),self.black)
             gui.FrameRect(dc,(0,0,self.w,self.h),gui.GetStockObject(wc.WHITE_BRUSH))
             gui.SetBkMode(dc,wc.TRANSPARENT)
-            for j,(text,top,bottom) in enumerate([(self.value,6,61),(self.detail,60,92)]):
+            for j,(text,top,bottom) in enumerate([(self.value,6,45),(self.truth,44,82),
+                                                  (self.error,84,120),(self.detail,122,153)]):
                 old=gui.SelectObject(dc,self.fonts[j])
-                gui.SetTextColor(dc,0xffffff if not j else 0xdddddd)
+                gui.SetTextColor(dc,[0xffffff,0xffffff,api.RGB(255,216,125),0xdddddd][j])
                 gui.DrawText(dc,text,-1,(0,round(top*self.unit),self.w,round(bottom*self.unit)),wc.DT_CENTER|wc.DT_VCENTER|wc.DT_SINGLELINE)
                 gui.SelectObject(dc,old)
         finally:gui.EndPaint(hw,paint)
@@ -121,7 +123,13 @@ class Readout:
         ix,iy=xy
         d=int(disp[iy,ix])
         reading=measure(c,ix,iy,d)
-        self.value=f'约 {reading[0]:.2f} 米' if reading else '无有效距离'
+        gt=measure(c,ix,iy,self.gt[iy,ix])
+        self.value=f'估算距离   {reading[0]:.4f} 米' if reading else '估算距离   无效区'
+        self.truth=f'参考距离   {gt[0]:.4f} 米' if gt else '参考距离   无真值'
+        self.error='误差无法计算'
+        if reading and gt:
+            diff=abs(reading[0]-gt[0])
+            self.error=f'误差 {diff*100:.3f} 厘米   {diff/gt[0]*100:.2f}%'
         self.detail=f'({ix}, {iy})   '+(f'视差 {d} px' if reading else '图像边界')
         pad=round(20*self.unit)
         x,y=pos[0]+pad,pos[1]+pad
@@ -139,10 +147,15 @@ class Readout:
 def main():
     ctypes.windll.user32.SetProcessDpiAwarenessContext(-4)
     cfg,disp=scene()
+    gt=reference(cfg)
     app,p,win=start_show(PPT)
     handle=find_window(win,PPT.stem)
+    try:
+        gui.SetForegroundWindow(handle)
+    except gui.error:
+        pass
     rect=gui.GetWindowRect(handle)
-    tip=Readout(min((rect[2]-rect[0])/1920,(rect[3]-rect[1])/1080))
+    tip=Readout(min((rect[2]-rect[0])/1920,(rect[3]-rect[1])/1080),gt)
     page=0
     next_check=0
     try:
