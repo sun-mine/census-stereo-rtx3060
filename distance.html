@@ -56,8 +56,9 @@ footer{border-top:1px solid #bbb;padding-top:1.6vh;font-size:.86em;color:#555}
 <script>
 const c={"w": 2964, "h": 2000, "f": 3979.911, "cx": 1244.772, "cy": 1019.507, "B": 0.193001, "offset": 124.343}, el=id=>document.getElementById(id),pic=el('picture'),tip=el('tip'),dot=el('dot');
 const metrics={"valid": 5693150, "total": 5928000, "no_estimate": 69300, "missing_reference_with_estimate": 165550, "median_cm": 0.7916963591715342, "mae_cm": 30.140196973597543, "rmse_cm": 72.40137888782922, "p90_cm": 125.2738435345593, "within5_pct": 71.16991472207829, "within10_pct": 73.98930293422798, "bin_upper_cm": [1, 5, 10], "colors": ["#a8dfd4", "#4395b8", "#f6cb66", "#ce502e", "#34383e"], "counts": [3130423, 921387, 160512, 1480828, 234850], "center": {"x": 1482, "y": 1000, "disparity": 196, "reference_disparity": 196.0342254638672, "estimate_m": 2.402110702815588, "reference_m": 2.4018540885916986, "absolute_cm": 0.025661422388933985, "relative_pct": 0.01068400554006188}};
-el('stats').textContent='可比较像素 '+metrics.valid.toLocaleString('en-US')+'　绝对误差中位数 '+metrics.median_cm.toFixed(2)+' 厘米　平均绝对误差 '+metrics.mae_cm.toFixed(2)+' 厘米';
-['≤ 1 厘米','> 1 至 5 厘米','> 5 至 10 厘米','> 10 厘米','无法比较'].forEach((label,i)=>{
+el('stats').textContent='可比较像素 '+metrics.valid.toLocaleString('en-US')+'　绝对误差中位数 '+(metrics.median_cm/100).toFixed(4)+' 米　平均绝对误差 '+(metrics.mae_cm/100).toFixed(4)+' 米';
+const ub=metrics.bin_upper_cm.map(v=>(v/100).toFixed(2));
+['≤ '+ub[0]+' 米','> '+ub[0]+' 至 '+ub[1]+' 米','> '+ub[1]+' 至 '+ub[2]+' 米','> '+ub[2]+' 米','无法比较'].forEach((label,i)=>{
  let span=document.createElement('span'), swatch=document.createElement('i');
  swatch.style.backgroundColor=metrics.colors[i];span.append(swatch,label);el('legend').append(span)
 });
@@ -72,7 +73,7 @@ function draw(X,Y){
  const ref=c.B*c.f/(g+c.offset)*k,delta=Math.abs(ref-r),both=available&&ok;
  const readout=ok?r.toFixed(4)+' 米':'无有效距离';
  const correct=available?ref.toFixed(4)+' 米':'无真值';
- const error=both?(delta*100).toFixed(3)+' 厘米':'无法计算';
+ const error=both?delta.toFixed(5)+' 米':'无法计算';
  el('truth').textContent=correct;el('abs').textContent=error;
  el('rel').textContent=both?(delta/ref*100).toFixed(2)+'%':'—';
  el('xy').textContent='('+x+', '+y+')';
