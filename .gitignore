@@ -1,0 +1,14 @@
+# Build artifacts
+.build/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Test and editor caches
+.pytest_cache/
+.ipynb_checkpoints/

@@ -1,0 +1,94 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "compiler": "clang version 23.1.4 (https://github.com/llvm/llvm-project.git 7a941dfb2877a0b8cf30323fefa85ad019e0b0f5)",
+  "command": [
+    "C:\\Users\\A\\AppData\\Local\\Microsoft\\WinGet\\Packages\\MartinStorsjo.LLVM-MinGW.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\llvm-mingw-20261020-ucrt-x86_64\\bin\\clang++.EXE",
+    "-O3",
+    "-std=c++17",
+    "-march=native",
+    "-DNDEBUG",
+    "-shared",
+    "-static",
+    "cpu/census_cpu.cpp",
+    "-o",
+    ".build/census.dll"
+  ],
+  "threads": 1,
+  "input_sha256": [
+    "caed0f8d075dd962c3720b134c6684f3b8e0cbd621c608c626093c6427b08edf",
+    "3202c23bdab212b31f4f6505607f0d539a8bdf59fc20ea85cc2b5a43012ac3c0"
+  ],
+  "shape": [
+    2,
+    2000,
+    2964
+  ],
+  "opencv": "5.1.0",
+  "numpy": "2.5.5",
+  "python": "3.13.4",
+  "os": "Windows-11-10.0.26300-SP0",
+  "warmup_ms": [
+    2615.4238,
+    2443.8295
+  ],
+  "samples_ms": [
+    2547.0293,
+    2498.6615,
+    2790.9057,
+    2537.1467,
+    2511.0625,
+    2630.7988,
+    2635.7663,
+    2582.434,
+    2438.0174,
+    2625.9603
+  ],
+  "median_ms": 2564.73165,
+  "fps": 0.38990433950468073,
+  "stages_ms": [
+    {
+      "encode": 94.4013,
+      "match": 2452.6068
+    },
+    {
+      "encode": 85.034,
+      "match": 2413.6086
+    },
+    {
+      "encode": 96.4431,
+      "match": 2694.4453
+    },
+    {
+      "encode": 86.4223,
+      "match": 2450.7049
+    },
+    {
+      "encode": 91.6849,
+      "match": 2419.3602
+    },
+    {
+      "encode": 91.8521,
+      "match": 2538.9269
+    },
+    {
+      "encode": 106.8963,
+      "match": 2528.8509
+    },
+    {
+      "encode": 93.7842,
+      "match": 2488.6309
+    },
+    {
+      "encode": 94.279,
+      "match": 2343.7203
+    },
+    {
+      "encode": 86.7436,
+      "match": 2539.1976
+    }
+  ],
+  "stage_median_ms": {
+    "encode": 92.81815,
+    "match": 2470.61885
+  }
+}

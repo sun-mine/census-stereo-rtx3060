@@ -1,0 +1,142 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "memory_bytes": 6441926656,
+  "cupy": "14.2.0",
+  "cuda_runtime": 13020,
+  "cuda_driver": 13030,
+  "nvrtc": [
+    12,
+    9
+  ],
+  "options": [
+    "--std=c++17",
+    "--gpu-architecture=compute_86"
+  ],
+  "driver": "610.62",
+  "attributes": [
+    {
+      "max_threads_per_block": 1024,
+      "shared_size_bytes": 0,
+      "const_size_bytes": 0,
+      "local_size_bytes": 0,
+      "num_regs": 40,
+      "ptx_version": 86,
+      "binary_version": 86,
+      "cache_mode_ca": 0,
+      "max_dynamic_shared_size_bytes": 49152,
+      "preferred_shared_memory_carveout": -1
+    },
+    {
+      "max_threads_per_block": 1024,
+      "shared_size_bytes": 9216,
+      "const_size_bytes": 0,
+      "local_size_bytes": 0,
+      "num_regs": 40,
+      "ptx_version": 86,
+      "binary_version": 86,
+      "cache_mode_ca": 0,
+      "max_dynamic_shared_size_bytes": 39936,
+      "preferred_shared_memory_carveout": -1
+    }
+  ],
+  "input_sha256": [
+    "caed0f8d075dd962c3720b134c6684f3b8e0cbd621c608c626093c6427b08edf",
+    "3202c23bdab212b31f4f6505607f0d539a8bdf59fc20ea85cc2b5a43012ac3c0"
+  ],
+  "shape": [
+    2,
+    2000,
+    2964
+  ],
+  "opencv": "5.1.0",
+  "numpy": "2.5.5",
+  "python": "3.13.4",
+  "os": "Windows-11-10.0.26300-SP0",
+  "device_buffers_bytes": 131293440,
+  "warmup_ms": [
+    39.8542,
+    27.1317
+  ],
+  "samples_ms": [
+    26.7247,
+    27.5183,
+    27.019,
+    27.0153,
+    27.0929,
+    27.0629,
+    26.0046,
+    22.7229,
+    22.2921,
+    22.9417
+  ],
+  "median_ms": 26.869999999999997,
+  "fps": 37.21622627465575,
+  "stages_ms": [
+    {
+      "upload": 1.1907520294189453,
+      "encode": 1.145535945892334,
+      "match": 23.05740737915039,
+      "download": 1.319167971611023
+    },
+    {
+      "upload": 1.1548800468444824,
+      "encode": 1.174880027770996,
+      "match": 23.053312301635742,
+      "download": 2.122976064682007
+    },
+    {
+      "upload": 1.454367995262146,
+      "encode": 1.1358720064163208,
+      "match": 23.053312301635742,
+      "download": 1.3626879453659058
+    },
+    {
+      "upload": 1.1803840398788452,
+      "encode": 1.1419520378112793,
+      "match": 23.05638313293457,
+      "download": 1.6242879629135132
+    },
+    {
+      "upload": 1.490880012512207,
+      "encode": 1.1492480039596558,
+      "match": 23.055360794067383,
+      "download": 1.383039951324463
+    },
+    {
+      "upload": 1.2292159795761108,
+      "encode": 1.1446720361709595,
+      "match": 23.062528610229492,
+      "download": 1.614367961883545
+    },
+    {
+      "upload": 1.2351679801940918,
+      "encode": 1.1395200490951538,
+      "match": 22.024192810058594,
+      "download": 1.5921920537948608
+    },
+    {
+      "upload": 1.5238399505615234,
+      "encode": 0.9403520226478577,
+      "match": 18.884607315063477,
+      "download": 1.3606719970703125
+    },
+    {
+      "upload": 1.1642240285873413,
+      "encode": 0.962943971157074,
+      "match": 18.698240280151367,
+      "download": 1.4318079948425293
+    },
+    {
+      "upload": 1.6158720254898071,
+      "encode": 0.9286400079727173,
+      "match": 18.63270378112793,
+      "download": 1.7510080337524414
+    }
+  ],
+  "stage_median_ms": {
+    "upload": 1.2321919798851013,
+    "encode": 1.1407360434532166,
+    "match": 23.053312301635742,
+    "download": 1.512000024318695
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Census 双目测距 · 摩托车场景</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#171717;font-family:"Microsoft YaHei",sans-serif;background:white;font-size:clamp(14px,1.1vw,24px)}
+main{width:min(94vw,150vh);margin:3vh auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:.8em}
+header{border-bottom:2px solid;padding-bottom:1.1vh}h1{font-size:clamp(22px,2.4vw,46px);margin:0;letter-spacing:.02em}
+button{background:#fff;border:1px solid #999;color:#222;font:inherit;padding:.45em .9em;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#171717;color:white;border-color:#171717}
+section{display:grid;grid-template-columns:minmax(0,2.28fr) minmax(0,1fr);gap:3vw;margin:2.7vh 0;align-items:center}
+#picture{position:relative;aspect-ratio:2964/2000;cursor:crosshair;touch-action:none;user-select:none}
+img{position:absolute;width:100%;height:100%;display:block;pointer-events:none}
+[hidden]{display:none!important}
+#dot{position:absolute;border-radius:100%;width:18px;height:18px;border:2px solid white;box-shadow:0 0 0 2px black,inset 0 0 0 1px #111;transform:translate(-50%,-50%);pointer-events:none}
+#tip{position:absolute;white-space:nowrap;background:#161616f5;color:white;padding:.33em .65em;font-size:1.12em;pointer-events:none;font-weight:bold}
+aside{font-variant-numeric:tabular-nums}h2{font-size:1.3em;margin:0}
+#range{font-size:clamp(38px,5.15vw,100px);line-height:1.25;font-weight:700;margin:1.4vh 0 2vh 0}
+dl{border-top:2px solid;margin:0}dl div{display:flex;justify-content:space-between;gap:10px;padding:1.6vh 0;border-bottom:1px solid #bbb}dd{margin:0;font-weight:bold}
+p{line-height:1.7;margin:2.7vh 0 0}#warning{font-size:.91em;color:#565656}
+footer{border-top:1px solid #bbb;padding-top:1.6vh;font-size:.86em;color:#555}
+@media (max-aspect-ratio:6/5){main{width:94vw}header,footer{flex-wrap:wrap}section{grid-template-columns:1fr}nav{font-size:14px}#range{font-size:42px}aside{margin-bottom:1em}}
+</style>
+<main>
+<header><h1>Census 双目测距</h1><nav>
+<button id="color" aria-pressed="true">左相机原图</button>
+<button id="mono" aria-pressed="false">视差图</button>
+<button id="full">全屏</button></nav></header>
+<section>
+<div id="picture" tabindex="0" aria-label="测距图像，可移动鼠标或用方向键逐像素选择">
+<img alt="左相机原图" id="photo" src="data:image/png;base64,@@PHOTO@@">
+<img alt="视差图" id="gray" hidden src="data:image/png;base64,@@GRAY@@">
+<span id="dot" hidden></span><span id="tip" hidden></span></div>
+<aside><h2>到左相机的估算距离</h2>
+<div id="range">加载中</div>
+<dl>
+<div><dt>像素坐标</dt><dd id="xy">—</dd></div>
+<div><dt>水平视差</dt><dd id="disp">—</dd></div>
+<div><dt>光轴方向深度</dt><dd id="depth">—</dd></div>
+</dl>
+<p>移动鼠标或触摸图像查看距离。用方向键逐像素微调，按空格键回到图像中心。</p>
+<p id="warning">距离由 CUDA 视差和双目标定参数估算。遮挡和弱纹理区域可能出现误匹配。</p>
+</aside></section>
+<footer><span>Middlebury 2014　Motorcycle-perfect　2964 × 2000</span><span>基线 193.001 mm　焦距 3979.911 px</span></footer>
+</main>
+<script>
+const c=@@CALIB@@, el=id=>document.getElementById(id),pic=el('picture'),tip=el('tip'),dot=el('dot');
+let a,x=c.w/2,y=c.h/2;
+const clamp=(n,lim)=>Math.max(0,Math.min(lim-1,n));
+function draw(X,Y){
+ x=clamp(X,c.w);y=clamp(Y,c.h);
+ if(!a)return;
+ const d=a[y*c.w+x],ok=d>=0&&d+c.offset>0,z=c.B*c.f/(d+c.offset);
+ const r=z*Math.hypot(1,(x-c.cx)/c.f,(y-c.cy)/c.f);
+ const readout=ok?r.toFixed(2)+' 米':'无有效距离';
+ el('xy').textContent='('+x+', '+y+')';
+ el('range').textContent=readout;
+ el('disp').textContent=ok?d+' 像素':'无效区';
+ el('depth').textContent=ok?z.toFixed(2)+' 米':'—';
+ tip.textContent=readout;tip.hidden=dot.hidden=false;
+ const w=pic.clientWidth,h=pic.clientHeight,u=(x+.5)*w/c.w,v=(y+.5)*h/c.h;
+ dot.style.left=u+'px';dot.style.top=v+'px';
+ tip.style.left=(u+20+tip.offsetWidth<w?u+17:u-tip.offsetWidth-17)+'px';
+ tip.style.top=(v>tip.offsetHeight+16?v-tip.offsetHeight-11:v+12)+'px';
+}
+function move(e){const r=pic.getBoundingClientRect();draw(Math.floor((e.clientX-r.left)*c.w/r.width),Math.floor((e.clientY-r.top)*c.h/r.height))}
+pic.addEventListener('pointermove',move);pic.addEventListener('pointerdown',move);
+window.addEventListener('resize',()=>draw(x,y));
+document.addEventListener('keydown',e=>{
+ const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(k){e.preventDefault();draw(x+k[0],y+k[1])}
+ if(e.code==='Space'){e.preventDefault();draw(c.w/2,c.h/2)}
+});
+for(const mode of ['color','mono'])el(mode).onclick=()=>{
+ el('photo').hidden=mode==='mono';el('gray').hidden=mode!=='mono';
+ for(const id of ['color','mono'])el(id).setAttribute('aria-pressed',String(mode===id));
+};
+el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>el('full').textContent=document.fullscreenElement?'退出全屏':'全屏';
+(async()=>{
+ const data=Uint8Array.from(atob('@@DISPARITY@@'),ch=>ch.charCodeAt(0));
+ const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+ a=new Int16Array(await new Response(decoded).arrayBuffer());
+ if(a.length!==c.w*c.h)throw Error('尺寸不匹配');
+ draw(x,y);
+})().catch(()=>{el('range').textContent='加载失败';el('warning').textContent='请使用新版 Edge 或 Chrome 打开此文件。'});
+</script></html>

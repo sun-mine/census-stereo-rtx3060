@@ -1,0 +1,76 @@
+{
+  "mismatches": 0,
+  "mask_mismatches": 0,
+  "pixels": 5928000,
+  "valid": 5858700,
+  "invalid": 69300,
+  "valid_candidates": 1509727410,
+  "constant_zero_pixels": 11739,
+  "shift269_passed": true,
+  "direct_small_checks": 361,
+  "direct_scene_points": [
+    [
+      7,
+      7
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      30,
+      38
+    ],
+    [
+      31,
+      39
+    ],
+    [
+      275,
+      54
+    ],
+    [
+      276,
+      54
+    ],
+    [
+      277,
+      54
+    ],
+    [
+      2956,
+      1992
+    ],
+    [
+      1482,
+      1000
+    ]
+  ],
+  "example_xy": [
+    1482,
+    1000
+  ],
+  "example": [
+    {
+      "d": 195,
+      "right_x": 1287,
+      "hamming": 15,
+      "sum9": 656
+    },
+    {
+      "d": 196,
+      "right_x": 1286,
+      "hamming": 12,
+      "sum9": 452
+    },
+    {
+      "d": 197,
+      "right_x": 1285,
+      "hamming": 11,
+      "sum9": 497
+    }
+  ],
+  "selected": 196,
+  "tied_minima": 1,
+  "speedup": 95.44963342017121
+}
